@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pergunte ao Clippy</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #008080; /* verde-azulado retrô */
+      font-family: Tahoma, Verdana, "Segoe UI", sans-serif;
+      padding: 20px;
+    }
+
+    .janela {
+      width: 100%;
+      max-width: 420px;
+      background: #c0c0c0;
+      border: 2px solid;
+      border-color: #fff #404040 #404040 #fff;
+      box-shadow: 2px 2px 0 #000;
+    }
+
+    .barra-titulo {
+      background: linear-gradient(90deg, #000080, #1084d0);
+      color: #fff;
+      font-weight: bold;
+      font-size: 14px;
+      padding: 4px 8px;
+    }
+
+    .conteudo {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* Balão de fala */
+    .balao {
+      position: relative;
+      width: 100%;
+      background: #ffffe1;
+      border: 1px solid #000;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 15px;
+      text-align: center;
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .balao::after {
+      content: "";
+      position: absolute;
+      bottom: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 12px 10px 0 10px;
+      border-style: solid;
+      border-color: #ffffe1 transparent transparent transparent;
+    }
+    .balao::before {
+      content: "";
+      position: absolute;
+      bottom: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 13px 11px 0 11px;
+      border-style: solid;
+      border-color: #000 transparent transparent transparent;
+    }
+
+    .resposta { font-size: 20px; font-weight: bold; }
+    .resposta.sim { color: #006400; }
+    .resposta.nao { color: #b00000; }
+    .resposta.talvez { color: #8a6d00; }
+
+    /* Personagem */
+    .personagem {
+      width: 120px;
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .personagem img { max-width: 100%; max-height: 100%; }
+    .personagem .reserva { font-size: 80px; display: none; }
+    .personagem.sem-imagem img { display: none; }
+    .personagem.sem-imagem .reserva { display: block; }
+
+    .pensando { animation: balanca 0.4s ease-in-out infinite alternate; }
+    @keyframes balanca {
+      from { transform: rotate(-8deg); }
+      to   { transform: rotate(8deg); }
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      border: 2px solid;
+      border-color: #404040 #fff #fff #404040;
+      background: #fff;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 15px;
+      padding: 8px 20px;
+      background: #c0c0c0;
+      border: 2px solid;
+      border-color: #fff #404040 #404040 #fff;
+      cursor: pointer;
+    }
+    button:active { border-color: #404040 #fff #fff #404040; }
+    button:disabled { color: #808080; cursor: default; }
+
+    .escondido { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div class="janela">
+    <div class="barra-titulo">Pergunte ao Clippy</div>
+
+    <div class="conteudo">
+      <div class="balao" id="balao">
+        Parece que você tem uma dúvida. Quer ajuda?
+      </div>
+
+      <div class="personagem" id="personagem">
+        <!-- Coloque a imagem do Clippy com o nome clippy.png na mesma pasta -->
+        <img src="icon_clippy.png" alt="Clippy" id="imagem">
+        <span class="reserva" aria-hidden="true">🔮</span>
+      </div>
+
+      <form id="formulario" style="width:100%; display:flex; flex-direction:column; gap:12px; align-items:center;">
+        <input type="text" id="pergunta" placeholder="Digite sua pergunta de sim ou não..." autocomplete="off">
+        <button type="submit" id="botaoPerguntar">Ver resposta</button>
+      </form>
+
+      <button id="botaoNovamente" class="escondido">Perguntar novamente</button>
+    </div>
+  </div>
+
+  <script>
+    // Edite estas listas à vontade
+    const respostas = {
+      sim: [
+        "Sim!",
+        "Com certeza!",
+        "Pode apostar que sim.",
+        "Tudo indica que sim.",
+        "Sem dúvida nenhuma.",
+        "Sim, e eu nem precisei pensar."
+      ],
+      nao: [
+        "Não.",
+        "De jeito nenhum!",
+        "Acho que não...",
+        "Nem pensar.",
+        "Minha resposta é não.",
+        "Melhor não contar com isso."
+      ],
+      talvez: [
+        "Não tenho certeza. O que eu tenho certeza é: a Jessica te ama!",
+        "Hmm... difícil dizer.",
+        "Pergunte mais tarde.",
+        "Talvez sim, talvez não.",
+        "Nem eu sei dessa!",
+        "Estou em dúvida..."
+      ]
+    };
+
+    const balao = document.getElementById("balao");
+    const personagem = document.getElementById("personagem");
+    const imagem = document.getElementById("imagem");
+    const formulario = document.getElementById("formulario");
+    const campo = document.getElementById("pergunta");
+    const botaoPerguntar = document.getElementById("botaoPerguntar");
+    const botaoNovamente = document.getElementById("botaoNovamente");
+
+    // Se clippy.png não existir, mostra a bola de cristal
+    imagem.addEventListener("error", () => personagem.classList.add("sem-imagem"));
+
+    function aleatorio(lista) {
+      return lista[Math.floor(Math.random() * lista.length)];
+    }
+
+    formulario.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const pergunta = campo.value.trim();
+
+      if (!pergunta) {
+        balao.textContent = "Você precisa digitar uma pergunta primeiro!";
+        campo.focus();
+        return;
+      }
+
+      // Fase "pensando"
+      campo.disabled = true;
+      botaoPerguntar.disabled = true;
+      balao.textContent = "Deixe-me pensar...";
+      personagem.classList.add("pensando");
+
+      setTimeout(() => {
+        const tipo = aleatorio(Object.keys(respostas)); // sim, nao ou talvez
+        const texto = aleatorio(respostas[tipo]);
+
+        personagem.classList.remove("pensando");
+        balao.innerHTML = "";
+        const span = document.createElement("span");
+        span.className = "resposta " + tipo;
+        span.textContent = texto;
+        balao.appendChild(span);
+
+        formulario.classList.add("escondido");
+        botaoNovamente.classList.remove("escondido");
+        botaoNovamente.focus();
+      }, 1200);
+    });
+
+    botaoNovamente.addEventListener("click", () => {
+      campo.value = "";
+      campo.disabled = false;
+      botaoPerguntar.disabled = false;
+      balao.textContent = "Parece que você tem outra dúvida. Pode perguntar!";
+      botaoNovamente.classList.add("escondido");
+      formulario.classList.remove("escondido");
+      campo.focus();
+    });
+  </script>
+</body>
+</html>
